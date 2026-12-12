@@ -1,0 +1,3 @@
+# Build 41
+
+Account-scoped workspace and recovery keys; legacy values copied once to the scope active at first upgrade and retained unchanged. Account changes invalidate sync and reload the page. Guest data remains separate; no automatic transfer on later login. Legacy ownership cannot be proven retrospectively; first-upgrade scope is a compatibility assumption. Eight isolated checks of equivalent storage logic passed (migration, recovery, account/guest isolation, retention). Stored mission: done, two results, review present, no error. Full syntax and signed-in browser tests pending, including account switching and session refresh. No database changes or new AI requests.
