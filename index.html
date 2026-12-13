@@ -171,7 +171,7 @@ function applySharedCloudSession(next){if((next?.user?.id||'guest')!==workspaceS
 async function keepSession(){if(!cloudSession)return;try{await ensureCloud();renderAccount()}catch{}}
 setInterval(keepSession,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)keepSession()});window.addEventListener('storage',e=>{if(e.key==='noraCloudSession'){let next;try{next=JSON.parse(e.newValue||'null')}catch{next=null}applySharedCloudSession(next);renderAccount()}});
 keepSession();
-const NORA_BUILD='2026-12-13-58';async function checkStudioUpdate(){try{const u=new URL('index.html',location.href);u.searchParams.set('_check',Date.now());const r=await fetch(u,{cache:'no-store'});if(!r.ok)return;const html=await r.text();const v=html.match(/const NORA_BUILD='([^']+)'/);if(v&&v[1]!==NORA_BUILD&&!$('updateNotice')){let b=document.createElement('button');b.id='updateNotice';b.textContent='Neue Version verfügbar · Aktualisieren';b.onclick=()=>location.reload();$('accountBar').prepend(b)}}catch{}}setInterval(checkStudioUpdate,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkStudioUpdate()});checkStudioUpdate();
+const NORA_BUILD='2026-12-13-59';async function checkStudioUpdate(){try{const u=new URL('index.html',location.href);u.searchParams.set('_check',Date.now());const r=await fetch(u,{cache:'no-store'});if(!r.ok)return;const html=await r.text();const v=html.match(/const NORA_BUILD='([^']+)'/);if(v&&v[1]!==NORA_BUILD&&!$('updateNotice')){let b=document.createElement('button');b.id='updateNotice';b.textContent='Neue Version verfügbar · Aktualisieren';b.onclick=()=>location.reload();$('accountBar').prepend(b)}}catch{}}setInterval(checkStudioUpdate,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkStudioUpdate()});checkStudioUpdate();
 const memoryBeforeSuggestions=memoryPage;memoryPage=function(){return memoryBeforeSuggestions()+`<div class="card"><h2>Wissen aus Ergebnissen übernehmen</h2><p>Wähle ein abgeschlossenes Arbeitsergebnis aus. Es wird als Entwurf gespeichert und erst nach deiner Freigabe an KI übermittelt.</p><button onclick="showMemoryCandidates()">Ergebnisse anzeigen</button><div id="memoryCandidates"></div></div>`};
 let memoryCandidates=[];
 async function showMemoryCandidates(){let el=$('memoryCandidates');if(!el)return;memoryCandidates=db.tasks.filter(t=>typeof t.result==='string'&&t.result.trim()).map(t=>({name:t.name,text:t.result,agent:t.agent||'all'}));try{if(cloudSession){let rows=await cloudFetch('/rest/v1/nora_jobs?status=eq.done&select=title,agent,result&order=finished_at.desc&limit=30');memoryCandidates.push(...rows.filter(j=>j.result).map(j=>({name:j.title,text:j.result,agent:db.agents.find(a=>a.name===j.agent)?.id||'all'})))}}catch(e){el.textContent=e.message;return}el.innerHTML=memoryCandidates.map((m,i)=>'<div class="card"><b>'+esc(m.name)+'</b><p>'+esc(m.text.slice(0,300))+'</p><button onclick="captureMemory('+i+')">Als Wissen speichern</button></div>').join('')||'Noch keine Ergebnisse vorhanden.'}
@@ -191,7 +191,30 @@ function notionSourceKey(m){let k=notionKey(m.notionId);if(/^[a-f0-9]{32}$/.test
 function applyNotionSnapshot(id,title,content,checked){let key=notionKey(id);if(!/^[a-f0-9]{32}$/.test(key)||typeof content!=='string'||!content.trim()||(checked!==null&&!Number.isFinite(Date.parse(checked))))return false;db.memories??=[];let matches=db.memories.filter(x=>notionSourceKey(x)===key);if(!matches.length){matches=[{id:uid(),name:title||'Notion-Seite',text:content,agent:'all',category:'Projektkontext',share:false,notionId:key}];db.memories.push(matches[0]);}let changed=false;for(let m of matches){if(checked&&m.notionServerChecked===checked&&m.text===content&&m.notionId===key)continue;if(checked&&[m.notionUpdated,m.notionServerChecked].some(t=>t&&Date.parse(t)>Date.parse(checked)))continue;if(m.text!==content){m.text=content;m.share=false;changed=true}if(m.notionId!==key){m.notionId=key;changed=true}if(title&&m.name!==title){m.name=title;changed=true}if(checked){if(m.notionServerChecked!==checked){m.notionServerChecked=checked;changed=true}}else{m.notionUpdated=new Date().toISOString();changed=true}}return changed}
 function upsertNotion(id,j){return applyNotionSnapshot(id,j.title,'Quelle: '+j.url+'\n'+j.text,null)}
 let notionSyncBusy=false;
-async function syncNotionSources(){if(notionSyncBusy||!cloudSession)return;notionSyncBusy=true;let n=0,errors=0,generation=autoGeneration,userId=cloudSession.user.id;const current=()=>generation===autoGeneration&&cloudSession?.user?.id===userId;try{await ensureCloud();if(!current())return;for(let id of [...new Set(db.memories.map(notionSourceKey).filter(Boolean))].slice(0,20)){if(!current())return;try{let j=await cloudFetch('/functions/v1/nora-notion',{method:'POST',body:JSON.stringify({id})});if(!current())return;if(!j.text)throw Error('Kein Inhalt');upsertNotion(id,j);n++}catch{errors++}}if(!current())return;if(n)save('Notion synchronisiert: '+n+' Quellen');if($('notionSyncStatus'))$('notionSyncStatus').textContent=n+' aktualisiert, '+errors+' Fehler';}catch(e){if(current()&&$('notionSyncStatus'))$('notionSyncStatus').textContent='Synchronisierung fehlgeschlagen: '+e.message}finally{notionSyncBusy=false}}
+function notionSyncStamp(id){return JSON.stringify((db.memories||[]).filter(m=>notionSourceKey(m)===id).map(m=>[m.id,m.name,m.text,m.notionUpdated,m.notionServerChecked]))}
+async function syncNotionSources(){
+ if(notionSyncBusy||!cloudSession)return;
+ notionSyncBusy=true;
+ let n=0,errors=0,skipped=0,generation=autoGeneration,userId=cloudSession.user.id,workspace=db;
+ const current=()=>generation===autoGeneration&&cloudSession?.user?.id===userId&&db===workspace;
+ try{
+  await ensureCloud();if(!current())return;
+  const ids=[...new Set((db.memories||[]).map(notionSourceKey).filter(Boolean))].slice(0,20);
+  for(const id of ids){
+   if(!current())return;
+   const stamp=notionSyncStamp(id);if(stamp==='[]'){skipped++;continue}
+   try{
+    const j=await cloudFetch('/functions/v1/nora-notion',{method:'POST',body:JSON.stringify({id})});
+    if(!current())return;
+    if(typeof j?.text!=='string'||!j.text.trim()||typeof j.url!=='string'||!j.url.trim())throw Error('Kein gültiger Inhalt');
+    if(stamp!==notionSyncStamp(id)){skipped++;continue}
+    if(upsertNotion(id,j)){save('Notion-Quelle synchronisiert');n++}
+   }catch{errors++}
+  }
+  if(current()&&$('notionSyncStatus'))$('notionSyncStatus').textContent=n+' aktualisiert, '+errors+' Fehler, '+skipped+' wegen zwischenzeitlicher Änderungen übersprungen';
+ }catch(e){if(current()&&$('notionSyncStatus'))$('notionSyncStatus').textContent='Synchronisierung fehlgeschlagen: '+e.message}
+ finally{notionSyncBusy=false}
+}
 const notionSyncPage=memoryPage;memoryPage=function(){return notionSyncPage()+`<div class="card"><h2>Notion synchronisieren</h2><p>Aktualisiert bis zu 20 direkt importierte Quellen. Geänderte Inhalte benötigen erneut eine KI-Freigabe.</p><button onclick="syncNotionSources()">Jetzt synchronisieren</button><label><input type="checkbox" ${db.notionAutoSync?'checked':''} onchange="db.notionAutoSync=this.checked;save('Notion-Synchronisierung geändert')"> Automatisch stündlich bei geöffneter App</label><p id="notionSyncStatus" role="status"></p></div>`};
 setInterval(()=>{if(db.notionAutoSync&&cloudSession&&!document.hidden)syncNotionSources().catch(()=>{})},3600000);
 
