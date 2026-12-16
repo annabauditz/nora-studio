@@ -1,0 +1,3 @@
+# Archive reconciliation — 2026-12-16
+
+Build 93. Previously archived missions outside the latest ten were not fetched unless currently linked. The existing authenticated read path now queries missing archived UUIDs in batches of 40, rejects unexpected IDs and checks the session before adoption. Four isolated checks passed on the actual helper: duplicate/invalid/completed exclusion, already-loaded exclusion, empty history, valid older ID. Full script syntax passed. No live model calls or backend writes. Supabase skill absent from current skill listing; authenticated browser, actual REST batch behavior and deployment not verified. Archived reconciliation still requires an open mission overview or dashboard.
