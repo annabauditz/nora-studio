@@ -1,0 +1,3 @@
+# Archived mission handoff — 2026-12-16
+
+Build 92. Fixed stale archived requests after switching to a new request while a background mission is running. Existing mission polling now reconciles matching archived plans using the same strict result validation as the current plan. Isolated synthetic checks: completed handoff, step result, review, repeat idempotence, failed status, missing row, absent archive. JavaScript syntax passed. No live AI or database writes. Only missions returned by existing polling are reconciled (latest ten plus current linked mission). Browser and deployment unverified; Supabase skill unavailable in this run.
