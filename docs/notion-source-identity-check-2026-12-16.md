@@ -1,0 +1,3 @@
+# Notion source identity — 2026-12-16
+
+Build 89. Reproduced inconsistent parsing: a malformed backslash URL was accepted by source identity but rejected by direct import. Source identity now uses the same validated page parser, retaining the HTTPS source prefix requirement and explicit stored IDs. Six synthetic cases passed (valid query URL, hosted page, malformed path, foreign host, stored ID, bare ID rejected). Inline JS syntax passed. No records removed, no external requests or model calls. Supabase function inventory checked; mission worker remains version 1. Prior build 88 test report reviewed. Authenticated browser and live deployment not verified.
