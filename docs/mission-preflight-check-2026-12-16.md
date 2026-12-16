@@ -1,0 +1,3 @@
+# Local mission preflight — 2026-12-16
+
+Build 88. Reproduced a missing later agent causing an unnecessary first simulated model call before failure. The actual extracted local chain now validates all pending steps, nonempty prompts, plan size and unanswered questions before any call. Five synthetic checks passed: missing later agent, unresolved question, empty plan, blank prompt, and resuming a saved step even when its original agent was removed. Full inline JavaScript syntax checked. No live model calls or production data writes. Read-only mission aggregate: one completed and reviewed. Authenticated browser and deployed version not verified; no backend changes.
