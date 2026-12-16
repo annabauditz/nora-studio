@@ -1,0 +1,3 @@
+ # Mission receipt verification — 2026-12-16
+
+Build 86. Submission previously selected the first returned ID without validating ambiguous receipts; manual adoption selected a matching row even if other rows were present. Added strict receipt validation on lookup, retry and final response, and expected-ID validation on manual adoption. Seven isolated assertions passed: empty, single, multiple distinct, duplicate, blank ID, null, wrong adoption ID. Full inline JavaScript syntax checked. No model calls or database writes. Read-only mission count: one done, one reviewed. Browser deployment fetch unavailable (DNS); authenticated E2E and billing remain unverified. Frontend commit deb7c4561d96c78e3f49721a7ed633ce5093eb2a.
