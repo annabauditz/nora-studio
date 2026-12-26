@@ -1,0 +1,5 @@
+# Global cloud revision notice — Build 99
+
+Frontend commit aae53844cfab9c94b5d3bc7d5efc59d32ae87e22. Existing passive revision polling now runs on visible pages, not only Cloud; a header button navigates to Cloud when a newer revision is detected. No automatic workspace replacement; existing clean-pull confirmation and revision guards remain. Poll interval unchanged (30 seconds), but visible non-Cloud pages now also make revision-only reads when auto-sync is enabled and local state is clean.
+
+Executed actual extracted frontend functions in a JavaScript isolate with mocked DOM, storage and cloud response: newer revision on Overview displays status; hidden page, disabled sync, dirty snapshot, equal revision and ambiguous response do not display a new status; notice creation/navigation and removal on logout/disabled state passed (8 scenarios). Full inline script syntax compiled successfully. Supabase metadata read confirms workspace revision bigint. No production workspace data read or changed; no live AI, Notion calls or new service. Browser authentication, real multi-device behavior and deployment not verified. Stable URL unchanged.
