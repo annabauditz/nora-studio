@@ -1,0 +1,3 @@
+# Notion edit identity — build 104
+
+Verified by fetching committed index.html again: build 104 and the source identity preservation branch are present. Editing an existing Notion memory now retains its canonical source key and server check timestamp, and records a local edit timestamp so older snapshots can be rejected. Ordinary memories do not receive Notion metadata. Existing duplicate records are not deleted or merged. Runtime/browser regression remains pending; no authenticated browser available in this run. Mission worker remains version 1 according to function metadata; no live AI calls or database writes performed. Deployment not verified.
