@@ -1,0 +1,5 @@
+# Mission stage status regression — 2027-01-02
+
+Build 2027-01-01-104; index.html blob f303557656c86b74221fa066a944db440e5f774e. The exact missionStage and reviewStage functions retrieved via GitHub were copied into an isolated Node runtime. Nine synthetic assertions passed: completed step, inferred active step, waiting successor, failed step, missing completed result, inferred active review, waiting review, completed review, blank review. No live AI calls.
+
+Read-only Supabase check: latest mission status done, two array results, nonempty review. All six public tables report RLS enabled. Prior archived reconciliation report reviewed. No row contents retrieved. No authenticated browser or real worker run performed. Direct raw-file download unavailable due to DNS; connector retrieval succeeded. No frontend or database changes.
